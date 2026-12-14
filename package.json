@@ -88,7 +88,7 @@
     "minimatch": "^11.0.8"
   },
   "dependencies": {
-    "@noble/hashes": "2.4.0",
+    "@noble/hashes": "2.5.0",
     "iced-x86-disasm": "^0.2.0",
     "llvm-aarch64-disasm": "^0.7.0",
     "llvm-dlang-demangle": "0.5.0",
