@@ -29,8 +29,10 @@ const decodeSample = (
   decoder: SampleDisassembler, bytes: Uint8Array, access: Aarch64InstructionAccess | null
 ): CachedInstruction => {
   // Format only candidate special instructions, instead of decoding any word twice.
-  const instruction = (access ? decoder.decode : decoder.decodeMetadata ?? decoder.decode)
-    .call(decoder, bytes.subarray(0, 4), { address: 0n })[0];
+  const sample = bytes.subarray(0, 4);
+  const instruction = (!access && decoder.decodeMetadata
+    ? decoder.decodeMetadata(sample, { address: 0n })
+    : decoder.decode(sample, { address: 0n }))[0];
   if (!instruction) throw new Error("AArch64 decoder returned no instruction.");
   if (instruction.status === "invalid") return { status: "invalid" };
   return { status: instruction.status, length: instruction.length,
