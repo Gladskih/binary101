@@ -55,8 +55,12 @@ void test("expressions honor byte order in fixed operands and nested entry value
       { offset: 0, opcode: 0x0a, operands: [0x3412n] }, { offset: 3, opcode: 0x50, operands: [] }
     ]] }
   ]);
-  assert.equal((await decodeDwarfExpression(bytes, context, "big", big))[0]?.operands[0], 0x1234n);
-  assert.equal(((await decodeDwarfExpression(bytes, context, "big", big))[1]?.operands[0] as Array<{operands: bigint[]}>)[0]?.operands[0], 0x1234n);
+  assert.deepEqual(await decodeDwarfExpression(bytes, context, "big", big), [
+    { offset: 0, opcode: 0x0a, operands: [0x1234n] },
+    { offset: 3, opcode: 0xa3, operands: [[
+      { offset: 0, opcode: 0x0a, operands: [0x1234n] }, { offset: 3, opcode: 0x50, operands: [] }
+    ]] }
+  ]);
   assert.deepEqual(little, []);
   assert.deepEqual(big, []);
 });
