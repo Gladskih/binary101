@@ -1,4 +1,4 @@
-"use strict";
+import type { ImageMetadata } from "../image/metadata.js";
 
 export interface PngColorInfo {
   name: string;
@@ -50,6 +50,7 @@ export interface PngChunk {
 }
 
 export interface PngParseResult {
+  metadata?: ImageMetadata;
   size: number;
   ihdr: PngIhdr | null;
   chunkCount: number;

@@ -1,9 +1,9 @@
 "use strict";
 
 import { readAsciiString } from "../../binary-utils.js";
-import { parseExifFromApp1 } from "./exif.js";
+import { jpegMetadata } from "./metadata.js";
+import { readProvenance } from "../image/metadata.js";
 import type {
-  ExifData,
   JpegComment,
   JpegJfif,
   JpegParseResult,
@@ -22,8 +22,9 @@ const MARKER_NAMES = new Map<number, string>([
   [0xffdd, "DRI (Define Restart Interval)"],
   [0xffda, "SOS (Start of Scan)"],
   [0xffe0, "APP0 (JFIF application header)"],
-  [0xffe1, "APP1 (EXIF/XMP metadata)"],
-  [0xffe2, "APP2 (ICC color profile)"],
+  [0xffe1, "APP1"],
+  [0xffe2, "APP2"],
+  [0xffeb, "APP11"],
   [0xffed, "APP13 (Photoshop resources)"],
   [0xffee, "APP14 (Adobe-specific data)"],
   [0xfffe, "COM (Comment)"]
@@ -37,11 +38,9 @@ interface JpegScanState {
   hasExif: boolean;
   hasJfif: boolean;
   jfif: JpegJfif | null;
-  hasIcc: boolean;
   hasAdobe: boolean;
   foundEoi: boolean;
   comments: JpegComment[];
-  exif: ExifData | null;
 }
 
 function readUint16BE(dv: DataView, offset: number): number | null {
@@ -74,11 +73,9 @@ function createInitialScanState(): JpegScanState {
     hasExif: false,
     hasJfif: false,
     jfif: null,
-    hasIcc: false,
     hasAdobe: false,
     foundEoi: false,
     comments: [],
-    exif: null
   };
 }
 
@@ -122,7 +119,6 @@ function createSegment(
   if (marker >= 0xffc0 && marker <= 0xffc3 && segLen >= 8) readSofSegment(dv, marker, name, state.offset, state, seg);
   else if (marker === 0xffe0 && segLen >= 16) readJfifSegment(dv, state.offset, state, seg);
   else if (marker === 0xffe1 && segLen >= 8) readApp1Segment(dv, state.offset, state, seg);
-  else if (marker === 0xffe2) state.hasIcc = true;
   else if (marker === 0xffee) state.hasAdobe = true;
   else if (marker === 0xfffe && segLen > 2) readCommentSegment(dv, state.offset, segLen, state, seg);
   return seg;
@@ -167,12 +163,7 @@ function readJfifSegment(dv: DataView, offset: number, state: JpegScanState, seg
 function readApp1Segment(dv: DataView, offset: number, state: JpegScanState, seg: JpegSegment): void {
   const id = readAsciiString(dv, offset + 2, 6);
   seg.info = { id };
-  if (id.startsWith("Exif")) {
-    state.hasExif = true;
-    if (!state.exif && offset + 8 < dv.byteLength) state.exif = parseExifFromApp1(dv, offset + 8);
-    return;
-  }
-  if (id.startsWith("http:")) state.hasExif = true;
+  if (id === "Exif" && dv.getUint16(offset + 6) === 0) state.hasExif = true;
 }
 
 function readCommentSegment(
@@ -197,13 +188,19 @@ export async function parseJpeg(file: File): Promise<JpegParseResult | null> {
   if (size < 4) return null;
   if (readUint16BE(dv, 0) !== 0xffd8) return null;
   const { segments, state } = readJpegSegments(dv);
+  const { exif, ...metadata } = jpegMetadata(dv, segments);
+  // JPEG XT APP11 common identifier JP (C2PA specification, JPEG embedding).
+  if (segments.some(seg => seg.marker === 0xffeb && seg.length >= 6 &&
+    dv.getUint16(seg.offset + 4) === 0x4a50)) {
+    await readProvenance(metadata, file, "image/jpeg");
+  }
   const hasRar = scanForRarSignature(dv);
   return {
     size,
     sof: state.sof,
     hasJfif: state.hasJfif,
     hasExif: state.hasExif,
-    hasIcc: state.hasIcc,
+    hasIcc: !!metadata.profile,
     hasAdobe: state.hasAdobe,
     hasRar,
     hasEoi: state.foundEoi,
@@ -211,6 +208,7 @@ export async function parseJpeg(file: File): Promise<JpegParseResult | null> {
     segments,
     comments: state.comments,
     jfif: state.jfif,
-    exif: state.exif
+    metadata,
+    exif: exif ?? null
   };
 }

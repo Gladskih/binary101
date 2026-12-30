@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseExifFromApp1 } from "../../../../analyzers/jpeg/exif.js";
+import { parseExif } from "../../../../analyzers/image/exif.js";
 import { expectDefined } from "../../../helpers/expect-defined.js";
 
 const writeEntry = (
@@ -20,7 +20,7 @@ const writeEntry = (
   dv.setUint32(offset + 8, value, littleEndian);
 };
 
-void test("parseExifFromApp1 parses EXIF and GPS fields with raw tags", () => {
+void test("parseExif parses EXIF and GPS fields with raw tags", () => {
   const buffer = new ArrayBuffer(512);
   const dv = new DataView(buffer);
   const u8 = new Uint8Array(buffer);
@@ -94,7 +94,7 @@ void test("parseExifFromApp1 parses EXIF and GPS fields with raw tags", () => {
   writeEntry(dv, 238, 0x0004, 5, 3, gpsLonOffset);
   dv.setUint32(200 + 2 + 4 * 12, 0, true);
 
-  const exif = expectDefined(parseExifFromApp1(new DataView(buffer), 0));
+  const exif = expectDefined(parseExif(new DataView(buffer), 0));
   assert.equal(exif.orientation, 1);
   assert.equal(exif.iso, 200);
   assert.equal(expectDefined(exif.exposureTime).num, 1);
@@ -111,7 +111,7 @@ void test("parseExifFromApp1 parses EXIF and GPS fields with raw tags", () => {
   assert.ok(exif.rawTags.length >= 10);
 });
 
-void test("parseExifFromApp1 returns null for invalid headers", () => {
+void test("parseExif returns null for invalid headers", () => {
   const dv = new DataView(new ArrayBuffer(4));
-  assert.equal(parseExifFromApp1(dv, 0), null);
+  assert.equal(parseExif(dv, 0), null);
 });

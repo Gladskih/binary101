@@ -1,5 +1,6 @@
 "use strict";
 
+import { renderMetadata } from "../image/metadata.js";
 import { escapeHtml, renderDefinitionRow } from "../../html-utils.js";
 import { formatHumanSize, toHex32 } from "../../binary-utils.js";
 import type { PngChunk, PngParseResult, PngTextChunk } from "../../analyzers/png/types.js";
@@ -196,6 +197,7 @@ export function renderPng(png: PngParseResult | null): string {
   out.push("</dl>");
   out.push(renderIssues(png.issues));
   out.push(renderTextChunks(png.texts));
+  out.push(renderMetadata(png.metadata));
   out.push(renderChunks(png.chunks));
   return out.join("");
 }

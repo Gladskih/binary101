@@ -1,8 +1,9 @@
 "use strict";
 
+import { renderMetadata } from "../image/metadata.js";
 import { escapeHtml, renderDefinitionRow } from "../../html-utils.js";
 import { formatHumanSize, toHex32 } from "../../binary-utils.js";
-import { renderJpegExifSummary } from "./exif-summary.js";
+import { renderExifSummary } from "../image/exif-summary.js";
 import { renderJfifSummary } from "./jfif-summary.js";
 import type { JpegComment, JpegParseResult, JpegSegment } from "../../analyzers/jpeg/types.js";
 
@@ -31,7 +32,7 @@ const renderJpegSofRows = (jpeg: JpegParseResult, out: string[]): void => {
 const renderJpegContainerRows = (jpeg: JpegParseResult, out: string[]): void => {
   out.push(
     renderDefinitionRow(
-      "EXIF / metadata",
+      "EXIF",
       jpeg.hasExif ? "Present" : "Not detected",
       "EXIF stores camera settings (time, exposure, ISO, GPS, etc.)."
     )
@@ -50,7 +51,7 @@ const renderJpegContainerRows = (jpeg: JpegParseResult, out: string[]): void => 
   out.push(
     renderDefinitionRow(
       "ICC profile",
-      jpeg.hasIcc ? "Present" : "Not detected",
+      jpeg.hasIcc ? "Present" : "No readable profile",
       "ICC color profile describes how to interpret RGB values; without it viewers assume a default (usually sRGB)."
     )
   );
@@ -174,7 +175,8 @@ export function renderJpeg(jpeg: JpegParseResult | null): string {
   renderJpegDetectionRows(jpeg, out);
   renderJpegCommentRows(jpeg.comments, out);
   out.push("</dl>");
-  if (jpeg.exif) out.push(renderJpegExifSummary(jpeg.exif));
+  if (jpeg.exif) out.push(renderExifSummary(jpeg.exif));
+  out.push(renderMetadata(jpeg.metadata));
   out.push(renderJpegSegments(jpeg.segments));
   return out.join("");
 }

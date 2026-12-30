@@ -2,12 +2,12 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { renderJpegExifSummary } from "../../../renderers/jpeg/exif-summary.js";
-import type { ExifData, ExifRational } from "../../../analyzers/jpeg/types.js";
+import { renderExifSummary } from "../../../renderers/image/exif-summary.js";
+import type { ExifData, ExifRational } from "../../../analyzers/image/exif-types.js";
 
 const makeRational = (num: number, den: number): ExifRational => ({ num, den });
 
-void test("renderJpegExifSummary formats rich EXIF data and raw tags", () => {
+void test("renderExifSummary formats rich EXIF data and raw tags", () => {
   const exif: ExifData = {
     make: "ACME",
     model: "CAM-42",
@@ -34,7 +34,7 @@ void test("renderJpegExifSummary formats rich EXIF data and raw tags", () => {
     ]
   };
 
-  const html = renderJpegExifSummary(exif);
+  const html = renderExifSummary(exif);
 
   assert.match(html, /Camera make/);
   assert.match(html, /typical orientation/);
@@ -51,7 +51,7 @@ void test("renderJpegExifSummary formats rich EXIF data and raw tags", () => {
   assert.match(html, /timestamp/);
 });
 
-void test("renderJpegExifSummary handles edge EXIF values", () => {
+void test("renderExifSummary handles edge EXIF values", () => {
   const exif: ExifData = {
     make: "",
     model: "",
@@ -66,7 +66,7 @@ void test("renderJpegExifSummary handles edge EXIF values", () => {
     rawTags: []
   };
 
-  const html = renderJpegExifSummary(exif);
+  const html = renderExifSummary(exif);
 
   assert.match(html, /requires rotation/);
   assert.match(html, /camera clock looks misconfigured/);

@@ -1,6 +1,6 @@
 "use strict";
 import { readAsciiString } from "../../binary-utils.js";
-import type { ExifData, ExifGps, ExifRational, ExifRawTag } from "./types.js";
+import type { ExifData, ExifGps, ExifRational, ExifRawTag } from "./exif-types.js";
 const EXIF_TYPE_SIZE: Record<number, number> = {
   1: 1, // BYTE
   2: 1, // ASCII
@@ -40,7 +40,7 @@ function readTagValueOffset(
   const valueOrOffset = readUint32(dv, entryOffset + 8, littleEndian);
   if (valueOrOffset == null) return null;
   if (valueBytes <= 4) return entryOffset + 8;
-  return base + valueOrOffset;
+  return base + valueOrOffset + valueBytes <= dv.byteLength ? base + valueOrOffset : null;
 }
 function createRawTagPreview(
   dv: DataView,
@@ -104,8 +104,8 @@ function recordRawTag(
   };
   exif.rawTags.push(rawTag);
 }
-export function parseExifFromApp1(dv: DataView, tiffOffset: number): ExifData | null {
-  if (tiffOffset + 8 > dv.byteLength) return null;
+export function parseExif(dv: DataView, tiffOffset: number): ExifData | null {
+  if (!Number.isSafeInteger(tiffOffset) || tiffOffset < 0 || tiffOffset + 8 > dv.byteLength) return null;
   const endianMark = readUint16(dv, tiffOffset, false);
   const littleEndian = endianMark === 0x4949;
   if (!littleEndian && endianMark !== 0x4d4d) return null;
@@ -191,7 +191,7 @@ function readRootTag(
   }
 }
 function readCameraString(state: ExifParsingState, tag: number, valueOffset: number, valueCount: number): void {
-  const str = readAsciiString(state.dv, valueOffset, valueCount);
+  const str = readAsciiString(state.dv, valueOffset, Math.min(valueCount, 4096));
   if (!str) return;
   if (tag === 0x010f) state.exif.make = str;
   if (tag === 0x0110) state.exif.model = str;
@@ -223,7 +223,7 @@ function readSecondaryExifTag(
   valueOffset: number
 ): void {
   if (tag === 0x9003 && type === 2) {
-    const str = readAsciiString(state.dv, valueOffset, valueCount);
+    const str = readAsciiString(state.dv, valueOffset, Math.min(valueCount, 4096));
     if (str) state.exif.dateTimeOriginal = str;
   } else if (tag === 0x9209 && type === 3 && valueCount >= 1) {
     state.exif.flash = readUint16(state.dv, valueOffset, state.littleEndian);
@@ -280,11 +280,11 @@ function readGpsTag(
   valueOffset: number
 ): void {
   if (tag === 0x0001 && type === 2 && valueCount >= 1) {
-    gps.latRef = readAsciiString(state.dv, valueOffset, valueCount).trim();
+    gps.latRef = readAsciiString(state.dv, valueOffset, Math.min(valueCount, 4096)).trim();
   } else if (tag === 0x0002 && type === 5 && valueCount >= 3) {
     gps.lat = readGpsCoordinate(state, valueOffset);
   } else if (tag === 0x0003 && type === 2 && valueCount >= 1) {
-    gps.lonRef = readAsciiString(state.dv, valueOffset, valueCount).trim();
+    gps.lonRef = readAsciiString(state.dv, valueOffset, Math.min(valueCount, 4096)).trim();
   } else if (tag === 0x0004 && type === 5 && valueCount >= 3) {
     gps.lon = readGpsCoordinate(state, valueOffset);
   }

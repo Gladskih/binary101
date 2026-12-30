@@ -2,7 +2,7 @@
 
 import { escapeHtml, renderDefinitionRow } from "../../html-utils.js";
 import { toHex32 } from "../../binary-utils.js";
-import type { ExifData, ExifGps, ExifRational, ExifRawTag } from "../../analyzers/jpeg/types.js";
+import type { ExifData, ExifGps, ExifRational, ExifRawTag } from "../../analyzers/image/exif-types.js";
 
 function formatRationalDisplay(r: ExifRational | null | undefined): number | null {
   if (!r || !r.num || !r.den) return null;
@@ -211,7 +211,7 @@ function renderExifBasicRows(exif: ExifData, out: string[]): void {
   );
 }
 
-export function renderJpegExifSummary(exif: ExifData | null): string {
+export function renderExifSummary(exif: ExifData | null): string {
   if (!exif) return "";
   const out: string[] = [];
   out.push("<h4>EXIF summary</h4>");

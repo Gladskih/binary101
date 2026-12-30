@@ -1,5 +1,7 @@
 "use strict";
 
+import { readPngMetadata } from "./metadata.js";
+import { type ImageMetadata, readProvenance } from "../image/metadata.js";
 import type {
   PngChunk,
   PngIccProfile,
@@ -68,7 +70,7 @@ const parseKnownChunk = (
     state.gamma = parseGamma(dv, offset, length);
   } else if (typeString === "iCCP" && !state.iccProfile) {
     state.iccProfile = parseIcc(dv, offset, length);
-  } else if ((typeString === "tEXt" || typeString === "iTXt") && state.texts.length < 8) {
+  } else if (typeString === "tEXt" && state.texts.length < 8) {
     const text = parseTextChunk(dv, offset, length);
     if (text) state.texts.push(text);
   } else if (typeString === "IEND") {
@@ -114,6 +116,7 @@ export async function parsePng(file: File): Promise<PngParseResult | null> {
     idatSize: 0,
     sawIend: false
   };
+  const metadata: ImageMetadata = { issues: [] };
   let offset = 8;
   let chunkCount = 0;
   while (offset + 8 <= size && chunkCount < MAX_CHUNKS) {
@@ -141,6 +144,9 @@ export async function parsePng(file: File): Promise<PngParseResult | null> {
       break;
     }
 
+    if (["eXIf", "iTXt", "iCCP"].includes(typeString)) {
+      await readPngMetadata(metadata, state.texts, typeString, new Uint8Array(buffer, dataStart, length));
+    }
     parseKnownChunk(dv, offset, length, typeString, chunkCount, state);
     state.chunks.push(chunk);
     chunkCount += 1;
@@ -149,8 +155,12 @@ export async function parsePng(file: File): Promise<PngParseResult | null> {
   }
 
   addPngFinalIssues(state);
+  if (state.chunks.some(chunk => chunk.type === "caBX" && !chunk.truncated)) {
+    await readProvenance(metadata, file, "image/png");
+  }
 
   return {
+    metadata,
     size,
     ihdr: state.ihdr,
     chunkCount: state.chunks.length,
