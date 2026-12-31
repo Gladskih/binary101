@@ -9,7 +9,7 @@ const run = (bytes: ArrayLike<number>): string | null => imageProbes.map(p => p(
 
 void test("detects PNG, JPEG, ICO and TIFF signatures", () => {
   assert.strictEqual(run([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "PNG image");
-  const jfif = [0xff, 0xd8, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x00, 0x00, 0x00, 0x00];
+  const jfif = [0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0];
   assert.strictEqual(run(jfif), "JPEG image (JFIF)");
   const ico = [
     0x00,
@@ -67,4 +67,22 @@ void test("detects GIF variants and animated cursors", () => {
 
 void test("returns null for insufficient bytes", () => {
   assert.strictEqual(run([0xff]), null);
+});
+
+void test("checks JPEG application markers, length fields and complete identifiers", () => {
+  // SOI + APP0/APP1, ITU-T T.81 B.1 and JFIF 1.02 p. 5.
+  const signature = (hex: string) => run(Buffer.from(hex, "hex"));
+
+  assert.equal(signature("ffd8"), "JPEG image");
+  assert.equal(signature("ffd8ffe00010"), "JPEG image");
+  assert.equal(signature("ffd8ffe0000f4a46494600"), "JPEG image");
+  assert.equal(signature("ffd8ffe000104a46494601"), "JPEG image");
+  assert.equal(signature("ffd8ffe100104a46494600"), "JPEG image");
+  assert.equal(signature("ffd8ffe10008457869660000"), "JPEG image (EXIF)");
+  assert.equal(signature("ffd8ffe10007457869660000"), "JPEG image");
+  assert.equal(signature("ffd8ffe100084578696600"), "JPEG image");
+  assert.equal(signature("ffd8ffe10008457869660001"), "JPEG image");
+  assert.equal(signature("ffd8ffe10008457869670000"), "JPEG image");
+  assert.equal(signature("ffd8ffe00008457869660000"), "JPEG image");
+  assert.equal(signature("ffd84a4649460000000000"), "JPEG image");
 });

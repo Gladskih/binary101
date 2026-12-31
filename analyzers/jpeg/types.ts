@@ -10,12 +10,19 @@ export interface JpegSof {
   components: number;
 }
 
+export interface JpegThumbnail {
+  width: number;
+  height: number;
+  format: "JFIF RGB" | "JFXX RGB" | "JFXX indexed" | "JFXX JPEG";
+  bytes: Uint8Array;
+}
+
 export interface JpegJfif {
   versionMajor: number;
   versionMinor: number;
   units: number;
-  xDensity: number | null;
-  yDensity: number | null;
+  xDensity: number;
+  yDensity: number;
   xThumbnail: number;
   yThumbnail: number;
 }
@@ -37,7 +44,7 @@ export interface JpegParseResult {
   metadata?: ImageMetadata;
   size: number;
   sof: JpegSof | null;
-  hasJfif: boolean;
+  thumbnails: JpegThumbnail[];
   hasExif: boolean;
   hasIcc: boolean;
   hasAdobe: boolean;

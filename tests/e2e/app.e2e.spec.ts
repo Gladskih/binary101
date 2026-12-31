@@ -47,7 +47,7 @@ const expectEveryHashCanBeComputed = async (page: Page, file: MockFile): Promise
 const happyCases = [
   { name: "PNG", file: createPngFile, expectedKind: "PNG image", detailText: "Chunks" },
   { name: "GIF", file: createGifFile, expectedKind: "GIF image", detailText: "Frames" },
-  { name: "JPEG", file: createJpegFile, expectedKind: "JPEG image", detailText: "JPEG structure" },
+  { name: "JPEG", file: createJpegFile, expectedKind: "JPEG image (JFIF)", detailText: "JPEG structure" },
   { name: "WebP", file: createWebpFile, expectedKind: "WebP image", detailText: "Chunks" },
   { name: "BMP", file: createBmpFile, expectedKind: "BMP bitmap image", detailText: "BMP structure" },
   { name: "FictionBook (FB2)", file: createFb2File, expectedKind: "FictionBook e-book (FB2)", detailText: "Document info" },

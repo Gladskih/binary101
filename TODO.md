@@ -8,8 +8,7 @@
 - Make "unknown binary type" rare for files larger than 1 KiB: expand cheap magic/container/text probes until unidentified files are exceptions rather than the norm.
 - Add an "unknown sample triage" workflow: keep a local corpus of unidentified real-world files, classify them, and turn them into probes/tests.
 - Finish the file-I/O migration identified by the deep-parser audit:
-  - use incremental streams for GIF and for JPEG's whole-file embedded-signature scan (or
-    replace that scan with a bounded strategy);
+  - use incremental streams for GIF;
   - use `createFileRangeReader()` for sparse structural traversal in RIFF-based ANI/AVI/WAV/WebP,
     PNG, TAR, MP3, and PDF;
   - migrate repeated direct range reads in ASF, FLAC, MP4, and RAR to the shared range reader;

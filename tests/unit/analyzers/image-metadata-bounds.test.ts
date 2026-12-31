@@ -2,19 +2,17 @@ import { deflateSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type ImageMetadata, readExif, readProfile, readXmp } from "../../../analyzers/image/metadata.js";
-import { jpegMetadata } from "../../../analyzers/jpeg/metadata.js";
+import { JpegMetadata } from "../../../analyzers/jpeg/metadata.js";
 import { readPngMetadata } from "../../../analyzers/png/metadata.js";
 import type { PngTextChunk } from "../../../analyzers/png/types.js";
 
 void test("bounds JPEG metadata within the supplied view", () => {
-  const view = new DataView(new ArrayBuffer(64), 8, 8);
-  const segment = { marker: 0xffe1, name: "APP1", length: 8, offset: 0 };
+  const bytes = Buffer.from("padding-Exif\0\0II*\0\x08\0\0\0\0\0", "binary");
+  const metadata = new JpegMetadata();
+  // The TIFF directory starts beyond the supplied APP1 payload.
+  metadata.add(0xffe1, new DataView(bytes.buffer, bytes.byteOffset + 8, 14));
 
-  assert.deepEqual(jpegMetadata(view, [segment]).issues, []);
-  assert.equal(jpegMetadata(view, [
-    { ...segment, length: 3 }, { ...segment, offset: -1 }, { ...segment, offset: 1 },
-    { ...segment, length: Infinity }, { ...segment, offset: NaN }
-  ]).issues.length, 5);
+  assert.deepEqual(metadata.finish().issues, ["Invalid EXIF header or directory offset."]);
 });
 
 void test("confines PNG metadata to valid chunk types and compression fields", async () => {
